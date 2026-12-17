@@ -1,0 +1,63 @@
+{
+  "manifest_version": 3,
+  "name": "Fila da Psicologia – e-SUS PEC",
+  "short_name": "Fila Psicologia",
+  "version": "2.2.0",
+  "description": "Fila de encaminhamentos da Psicologia com prioridade de 1 a 5, agenda lida e marcada no e-SUS PEC e cópia criptografada no Google Drive do próprio psicólogo.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzbiPvbiNYnoqIBib+a4Fqhniy61CeYrd//J1zL4WMPh3oJE0xmbIgkbwg30ZTQK0Q0dMOoResY4p1HEahkVQHYNAU9WYT8AkFpcPVAF8nltdWpxbKjxrW5Z3yZ9BSln+v3IXDjIxjRL0KX6vEvY+1xnhlN/6Lbri4w01Ljys+ZxFgyvoY0/G00E8MlfUuDDa7htYQwq9LEzcQcjxlAWF+frehiOMmVYDtamrF2EQy4R0bIPlD6TbcFqmP51eG3dy1s/3depYsnSYCQeWiglKq4BYu/u1gX0Onp0Bqi7NfjIT738Wj+zxOFM+OvZfCGPrdgrU+9bFHafcKaUm/UwkgQIDAQAB",
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "identity",
+    "alarms",
+    "downloads",
+    "downloads.open",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://esuss.saosebastiao.sp.gov.br/*",
+    "http://esuss.saosebastiao.sp.gov.br/*",
+    "https://www.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://esuss.saosebastiao.sp.gov.br/*",
+        "http://esuss.saosebastiao.sp.gov.br/*"
+      ],
+      "js": [
+        "pec/ponte.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://esuss.saosebastiao.sp.gov.br/*",
+        "http://esuss.saosebastiao.sp.gov.br/*"
+      ],
+      "js": [
+        "comum.js",
+        "pec/pec.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "Abrir a Fila da Psicologia",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

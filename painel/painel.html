@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fila da Psicologia</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="painel.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <span class="psi">Ψ</span>
+      <div>
+        <h1>Fila da Psicologia</h1>
+        <p>Encaminhamentos, prioridades, acompanhamentos e agenda do e-SUS PEC · <span id="versao-ext"></span></p>
+      </div>
+    </div>
+    <div class="acoes-topo">
+      <button class="btn pri" id="btn-novo" type="button">+ Novo encaminhamento</button>
+      <button class="btn chip-nuvem" id="btn-nuvem" type="button"><span class="bola" id="bola-nuvem"></span><span id="texto-nuvem">Nuvem</span></button>
+      <button class="btn" id="btn-pec" type="button">Conexão com o PEC</button>
+      <details class="mais">
+        <summary class="btn">Mais</summary>
+        <div class="menu">
+          <button type="button" id="btn-imprimir">Imprimir lista</button>
+          <button type="button" id="btn-csv">Exportar planilha</button>
+          <button type="button" id="btn-backup">Fazer backup em arquivo</button>
+          <button type="button" id="btn-restaurar">Restaurar backup de arquivo</button>
+          <button type="button" id="btn-atualizacao"><span class="bola" id="bola-atualizacao"></span> Atualização automática</button>
+        </div>
+      </details>
+      <input type="file" id="arquivo-backup" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <div class="faixa-backup faixa-atualizacao" id="faixa-atualizacao" hidden>
+    <span id="texto-atualizacao"></span>
+    <button class="btn pequeno" id="btn-faixa-atualizacao" type="button"></button>
+  </div>
+
+  <div class="faixa-backup" id="faixa-backup" hidden>
+    <span id="texto-backup"></span>
+    <button class="btn pequeno" id="btn-faixa" type="button">Ligar a nuvem</button>
+  </div>
+
+  <section class="resumo" id="resumo"></section>
+
+  <nav class="abas" id="abas">
+    <button type="button" data-aba="aguardando" class="ativa">Aguardando <span id="n-aguardando">0</span></button>
+    <button type="button" data-aba="acompanhamento">Em acompanhamento <span id="n-acompanhamento">0</span></button>
+    <button type="button" data-aba="encerrado">Encerrados <span id="n-encerrado">0</span></button>
+    <button type="button" data-aba="agenda">Agenda do PEC</button>
+  </nav>
+
+  <div class="filtros" id="filtros">
+    <input type="search" id="busca" placeholder="Buscar por nome, CPF, CNS, telefone ou motivo">
+    <select id="filtro-prioridade" aria-label="Filtrar por prioridade">
+      <option value="">Todas as prioridades</option>
+      <option value="5">5 · Urgente</option>
+      <option value="4">4 · Alta</option>
+      <option value="3">3 · Moderada</option>
+      <option value="2">2 · Leve</option>
+      <option value="1">1 · Baixa</option>
+    </select>
+    <select id="ordem" aria-label="Ordenar">
+      <option value="prioridade">Ordenar: prioridade, depois mais antigo</option>
+      <option value="antigo">Ordenar: mais antigo primeiro</option>
+      <option value="nome">Ordenar: nome</option>
+    </select>
+  </div>
+
+  <main id="lista" class="lista"></main>
+
+  <section id="agenda" class="agenda" hidden>
+    <div id="ag-guia" class="guia" hidden></div>
+    <div id="ag-conteudo" class="ag-layout" hidden>
+      <aside class="ag-lateral">
+        <button class="pec-btn" type="button" id="ag-hoje">Hoje</button>
+        <div class="mes-nav">
+          <button class="pec-icone" type="button" id="ag-mes-ant" aria-label="Mês anterior">‹</button>
+          <span id="ag-mes-titulo"></span>
+          <button class="pec-icone" type="button" id="ag-mes-prox" aria-label="Próximo mês">›</button>
+        </div>
+        <table class="mini-cal" id="ag-mini"></table>
+        <div class="legenda" id="ag-legenda"></div>
+      </aside>
+      <div class="ag-principal">
+        <div class="dia-topo">
+          <button class="pec-icone" type="button" id="ag-anterior" aria-label="Dia anterior">‹</button>
+          <button class="pec-icone" type="button" id="ag-proximo" aria-label="Próximo dia">›</button>
+          <h2 id="ag-titulo"></h2>
+          <span class="ag-status" id="ag-status"></span>
+        </div>
+        <div class="prof-linha" id="ag-prof"></div>
+        <div id="ag-aviso" class="ag-aviso" hidden></div>
+        <div class="grade-dia" id="ag-grade"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Formulário de inclusão / edição -->
+  <dialog id="dlg-form">
+    <form id="form" method="dialog">
+      <h2 id="form-titulo">Novo encaminhamento</h2>
+      <div class="grade">
+        <label class="largo">Nome *<input name="nome" required></label>
+        <label>Data de nascimento<input name="nasc" placeholder="dd/mm/aaaa" inputmode="numeric"></label>
+        <label>Telefone<input name="telefone"></label>
+        <label>CPF<input name="cpf"></label>
+        <label>CNS<input name="cns"></label>
+        <label class="largo">Nome da mãe<input name="mae"></label>
+        <div class="largo rotulo">Prioridade (5 = mais urgente)
+          <div class="prioridades" id="form-prioridades"></div>
+        </div>
+        <label>Encaminhado por<input name="origem" placeholder="Ex.: Dra. Ana, Equipe 2, escola"></label>
+        <label>Data do encaminhamento<input name="dataEncaminhamento" type="date"></label>
+        <label class="largo">Motivo / queixa<textarea name="motivo"></textarea></label>
+        <label class="largo">Observações<textarea name="obs"></textarea></label>
+      </div>
+      <div class="rodape-dlg">
+        <button class="btn" type="button" id="form-cancelar">Cancelar</button>
+        <button class="btn pri" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Encerramento -->
+  <dialog id="dlg-encerrar">
+    <form id="form-encerrar" method="dialog">
+      <h2>Encerrar encaminhamento</h2>
+      <p id="encerrar-nome" class="sub"></p>
+      <div class="grade">
+        <label>Desfecho<select name="desfecho" id="encerrar-desfecho"></select></label>
+        <label>Data<input name="data" type="date"></label>
+        <label class="largo" id="encerrar-outros" hidden>Qual?<input name="outros" placeholder="Descreva o desfecho"></label>
+        <label class="largo">Observação (opcional)<textarea name="obs"></textarea></label>
+      </div>
+      <div class="rodape-dlg">
+        <button class="btn" type="button" id="encerrar-cancelar">Cancelar</button>
+        <button class="btn pri" type="submit">Encerrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Agendar no PEC -->
+  <dialog id="dlg-agendar" class="largo">
+    <form id="form-agendar" method="dialog">
+      <h2>Agendar no e-SUS PEC</h2>
+      <p id="agendar-nome" class="sub"></p>
+      <div id="agendar-passo1">
+        <div class="grade">
+          <div class="largo rotulo" id="agendar-paciente-caixa" hidden>Paciente da fila
+            <div class="typeahead">
+              <input id="agendar-paciente" autocomplete="off" placeholder="Digite o nome do paciente">
+              <div class="sugestoes" id="agendar-sugestoes" hidden></div>
+            </div>
+          </div>
+          <label>Data<input name="data" type="date" required></label>
+          <label>Horário<input name="hora" type="time" required step="300"></label>
+          <div class="largo rotulo" id="agendar-horarios-caixa" hidden>Horários da sua agenda no PEC neste dia
+            <div class="horarios" id="agendar-horarios"></div>
+          </div>
+          <label class="largo">Observação no PEC (opcional)<input name="obs" maxlength="200"></label>
+          <label class="largo marcar" id="agendar-mover"><input type="checkbox" name="mover" checked> Passar o paciente para “Em acompanhamento”</label>
+        </div>
+        <p class="nota" id="agendar-nota"></p>
+      </div>
+      <div id="agendar-passo2" hidden>
+        <div class="revisao" id="agendar-revisao"></div>
+        <details class="tecnico"><summary>Detalhes técnicos do que será enviado ao PEC</summary><pre id="agendar-tecnico"></pre></details>
+      </div>
+      <div id="agendar-resultado" class="resultado" hidden></div>
+      <div class="rodape-dlg">
+        <button class="btn" type="button" id="agendar-cancelar">Cancelar</button>
+        <button class="btn pri" type="submit" id="agendar-ok">Revisar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Nuvem -->
+  <dialog id="dlg-nuvem">
+    <form id="form-nuvem" method="dialog">
+      <h2>Cópia na nuvem (Google Drive)</h2>
+      <div id="nuvem-desligada">
+        <p class="sub">A fila é guardada na conta Google do próprio psicólogo, numa área escondida do Drive que só esta extensão acessa. Antes de sair do computador, tudo é trancado com uma senha que só você sabe: nem o Google consegue ler.</p>
+        <p class="nota">Use a mesma conta e a mesma senha em outro computador para ver a mesma fila. <b>Sem a senha não há como recuperar a cópia da nuvem.</b></p>
+      </div>
+      <div id="nuvem-senha" hidden>
+        <p class="sub" id="nuvem-conta"></p>
+        <div class="grade">
+          <label class="largo">Senha da fila<input type="password" name="senha" autocomplete="new-password" minlength="6"></label>
+          <label class="largo" id="nuvem-confirma">Repita a senha<input type="password" name="senha2" autocomplete="new-password"></label>
+        </div>
+      </div>
+      <details id="nuvem-suporte" class="suporte" hidden>
+        <summary>Ativar a nuvem (feito uma vez pelo suporte)</summary>
+        <p class="nota">Cole o “ID do cliente” do Google (termina em <code>.apps.googleusercontent.com</code>). No Google Cloud, o endereço de redirecionamento autorizado deve ser:</p>
+        <div class="copiar"><code id="nuvem-redirect"></code><button class="btn" type="button" id="nuvem-copiar">Copiar</button></div>
+        <div class="copiar"><input id="nuvem-idcliente" placeholder="0000000000-xxxxxxxx.apps.googleusercontent.com" spellcheck="false"><button class="btn pri" type="button" id="nuvem-ativar">Ativar</button></div>
+      </details>
+      <div id="nuvem-ligada" hidden>
+        <p class="sub" id="nuvem-estado"></p>
+      </div>
+      <div id="nuvem-msg" class="resultado" hidden></div>
+      <div class="rodape-dlg">
+        <button class="btn" type="button" id="nuvem-fechar">Fechar</button>
+        <button class="btn" type="button" id="nuvem-desconectar" hidden>Desconectar</button>
+        <button class="btn pri" type="submit" id="nuvem-ok">Entrar com a conta Google</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Conexão com o PEC -->
+  <dialog id="dlg-pec" class="largo">
+    <form method="dialog" id="form-pec">
+      <h2>Conexão com o e-SUS PEC</h2>
+      <p class="sub">A extensão aprende com o próprio PEC: abra a sua <b>Agenda</b> no PEC uma vez e faça <b>um agendamento</b> pelo PEC normalmente. Depois disso ela consegue ler e marcar por aqui, usando o seu login do PEC.</p>
+      <div id="pec-estado" class="pec-estado"></div>
+      <div class="grade">
+        <label class="largo">Chamada usada para ler a agenda<select id="pec-op-agenda"></select></label>
+        <label class="largo">Chamada usada para agendar<select id="pec-op-agendar"></select></label>
+      </div>
+      <div id="pec-msg" class="resultado" hidden></div>
+      <div class="rodape-dlg">
+        <button class="btn" type="button" id="pec-esquecer">Esquecer o que aprendeu</button>
+        <button class="btn" type="button" id="pec-diagnostico">Exportar diagnóstico</button>
+        <button class="btn" type="button" id="pec-testar">Testar leitura de hoje</button>
+        <button class="btn pri" type="submit">Fechar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Atualização automática -->
+  <dialog id="dlg-atualizacao">
+    <form method="dialog" id="form-atualizacao">
+      <h2>Atualização automática</h2>
+      <div id="atu-ativa" hidden>
+        <div class="atu-ok">✔ Atualização automática ativa neste computador</div>
+        <p class="sub" id="atu-detalhe"></p>
+        <p class="nota">A cada 15 minutos o Windows busca a versão nova no GitHub, sem abrir janela. A versão nova entra sozinha quando esta tela estiver fechada (ou ao abrir o navegador).</p>
+      </div>
+      <div id="atu-inativa" hidden>
+        <p class="sub">Ative uma vez neste computador para a extensão se atualizar sozinha. Não precisa de senha de administrador.</p>
+        <ol class="passos">
+          <li id="atu-p1" class="atual"><span class="n">1</span><div><b>Baixar o ativador</b><span>É um arquivo pequeno (.bat). Se o navegador perguntar, escolha <b>Manter</b>.</span></div></li>
+          <li id="atu-p2"><span class="n">2</span><div><b>Abrir o ativador</b><span>Se o Windows mostrar a tela azul “O Windows protegeu o computador”, clique em <b>Mais informações → Executar assim mesmo</b>.</span></div></li>
+          <li id="atu-p3"><span class="n">3</span><div><b>Esperar a janela preta dizer “ATUALIZAÇÃO AUTOMÁTICA ATIVA”</b><span>Esta tela muda sozinha para “ativa” logo em seguida.</span></div></li>
+        </ol>
+        <p class="nota">Outra forma: na pasta da extensão, abra a pasta <b>atualizador</b> e dê dois cliques em <b>ativar-atualizacao.bat</b>.</p>
+      </div>
+      <div id="atu-msg" class="resultado" hidden></div>
+      <div class="rodape-dlg">
+        <button class="btn" type="button" id="atu-fechar">Fechar</button>
+        <button class="btn" type="button" id="atu-pasta" hidden>Mostrar na pasta</button>
+        <button class="btn" type="button" id="atu-permitir" hidden>Permitir o arquivo</button>
+        <button class="btn pri" type="button" id="atu-acao">Baixar o ativador</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirmação genérica -->
+  <dialog id="dlg-confirma">
+    <form method="dialog">
+      <h2 id="confirma-titulo">Confirmar</h2>
+      <p id="confirma-texto" class="sub"></p>
+      <div class="rodape-dlg">
+        <button class="btn" value="nao" type="submit">Cancelar</button>
+        <button class="btn perigo" value="sim" type="submit" id="confirma-sim">Confirmar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="../config.js"></script>
+  <script src="../comum.js"></script>
+  <script src="pec-api.js"></script>
+  <script src="painel.js"></script>
+  <script src="agenda.js"></script>
+  <script src="conexoes.js"></script>
+  <script src="atualizacao.js"></script>
+</body>
+</html>
